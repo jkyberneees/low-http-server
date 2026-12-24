@@ -31,28 +31,19 @@ module.exports = (config = {}) => {
 
     reqWrapper.socket = resWrapper.socket
 
-    const method = reqWrapper.method
-    if (method !== 'HEAD') { // 0http's low checks also that method !== 'GET', but many users would send request body with GET, unfortunately
+    const { method, headers } = reqWrapper
+    // GET requests may carry a body too, so rely on the headers that announce one
+    const hasBody = headers['content-length'] !== undefined || headers['transfer-encoding'] !== undefined
+    if (hasBody && method !== 'HEAD') {
       res.onData((bytes, isLast) => {
-        const chunk = Buffer.from(bytes)
-        if (isLast) {
-          reqWrapper.push(chunk)
-          reqWrapper.push(null)
-          if (!res.finished) {
-            return handler(reqWrapper, resWrapper)
-          }
-          return
-        }
-
-        return reqWrapper.push(chunk)
+        // uWebSockets.js detaches `bytes` when this callback returns, so it has to be copied
+        if (bytes.byteLength) reqWrapper._chunks.push(Buffer.from(new Uint8Array(bytes)))
+        if (isLast && !res.finished) handler(reqWrapper, resWrapper)
       })
     } else if (!res.finished) {
       handler(reqWrapper, resWrapper)
     }
   })
-
-  uServer._date = new Date().toUTCString()
-  const timer = setInterval(() => (uServer._date = new Date().toUTCString()), 1000)
 
   class Facade extends EventEmitter {
     constructor () {
@@ -75,7 +66,6 @@ module.exports = (config = {}) => {
     }
 
     close (cb) {
-      clearInterval(timer)
       uWS.us_listen_socket_close(uServer._socket)
       if (!cb) return
       return cb()
