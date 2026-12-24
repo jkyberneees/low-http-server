@@ -1,7 +1,8 @@
 language: node_js
 node_js:
-  - "14"
-  - "16"
+  - "22"
+  - "24"
+  - "26"
 
 install: 
   - npm run lint
