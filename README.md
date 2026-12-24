@@ -112,12 +112,6 @@ service.get('/', (req,res) => {
 
 
 
-### Fastify
-
-- Broken in current release.
-
-
-
 ### Other frameworks
 
 Please refer to their documentation on how to use your own server.
