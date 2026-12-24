@@ -7,6 +7,7 @@ class HttpRequest extends Readable {
 
     const q = uRequest.getQuery()
     this.req = uRequest
+    this._chunks = []
     this.url = uRequest.getUrl() + (q ? '?' + q : '')
     this.method = uRequest.getMethod().toUpperCase()
     this.statusCode = null
@@ -32,8 +33,11 @@ class HttpRequest extends Readable {
     return this.req
   }
 
-  _read (size) {
-    return this.slice(0, size)
+  // the handler only runs once the whole body was received, so it can be pushed on demand
+  _read () {
+    for (const chunk of this._chunks) this.push(chunk)
+    this._chunks = []
+    this.push(null)
   }
 }
 
