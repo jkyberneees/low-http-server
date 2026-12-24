@@ -51,9 +51,6 @@ module.exports = (config = {}) => {
     }
   })
 
-  uServer._date = new Date().toUTCString()
-  const timer = setInterval(() => (uServer._date = new Date().toUTCString()), 1000)
-
   class Facade extends EventEmitter {
     constructor () {
       super()
@@ -75,7 +72,6 @@ module.exports = (config = {}) => {
     }
 
     close (cb) {
-      clearInterval(timer)
       uWS.us_listen_socket_close(uServer._socket)
       if (!cb) return
       return cb()
