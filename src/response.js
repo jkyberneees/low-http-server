@@ -30,6 +30,8 @@ class HttpResponse extends Writable {
   writeAllHeaders () {
     if (this.headersSent) return
 
+    this.res.writeStatus(`${this.statusCode} ${this.statusMessage}`)
+
     // uWebSockets.js adds the Date header itself
     Object.keys(this.__headers).forEach(key => {
       if (key.toLowerCase() === 'content-length') return
@@ -67,6 +69,17 @@ class HttpResponse extends Writable {
   write (data) {
     if (this.finished) return
 
+    if (!this.headersSent) {
+      // uWebSockets.js only sends Content-Length on end(), so end right away if this is the whole body
+      const isWholeBody = Number(this.getHeader('content-length')) === Buffer.byteLength(data)
+      this.writeAllHeaders()
+      if (isWholeBody) {
+        this.finished = true
+        this.res.end(data)
+        return
+      }
+    }
+
     this.res.write(data)
   }
 
@@ -92,8 +105,6 @@ class HttpResponse extends Writable {
     if (this.finished) return
 
     function doWrite (res) {
-      res.res.writeStatus(`${res.statusCode} ${res.statusMessage}`)
-
       res.writeAllHeaders()
 
       res.finished = true
