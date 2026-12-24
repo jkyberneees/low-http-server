@@ -31,8 +31,10 @@ module.exports = (config = {}) => {
 
     reqWrapper.socket = resWrapper.socket
 
-    const method = reqWrapper.method
-    if (method !== 'HEAD') { // 0http's low checks also that method !== 'GET', but many users would send request body with GET, unfortunately
+    const { method, headers } = reqWrapper
+    // GET requests may carry a body too, so rely on the headers that announce one
+    const hasBody = headers['content-length'] !== undefined || headers['transfer-encoding'] !== undefined
+    if (hasBody && method !== 'HEAD') {
       res.onData((bytes, isLast) => {
         // uWebSockets.js detaches `bytes` when this callback returns, so it has to be copied
         if (bytes.byteLength) reqWrapper._chunks.push(Buffer.from(new Uint8Array(bytes)))
